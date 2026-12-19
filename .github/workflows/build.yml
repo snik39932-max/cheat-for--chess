@@ -13,10 +13,18 @@ jobs:
         with:
           gradle-version: 8.7
       - name: Unpack
+        run: unzip -q ChessLens.zip
+      - name: Build Stockfish
         run: |
-          unzip -q ChessLens.zip
-          mkdir -p ChessLens/app/src/main/jniLibs/arm64-v8a
-          cp libstockfish.so ChessLens/app/src/main/jniLibs/arm64-v8a/
+          git clone --depth 1 https://github.com/official-stockfish/Stockfish.git
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          cd Stockfish/src
+          make -j4 net
+          make -j4 build ARCH=armv8 COMP=ndk
+          make strip ARCH=armv8 COMP=ndk || true
+          mkdir -p ../../ChessLens/app/src/main/jniLibs/arm64-v8a
+          cp stockfish ../../ChessLens/app/src/main/jniLibs/arm64-v8a/libstockfish.so
       - run: gradle assembleDebug
         working-directory: ChessLens
       - uses: actions/upload-artifact@v4
